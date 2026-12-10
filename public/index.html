@@ -1,0 +1,471 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeckoCoach — Beginner CoinGecko &amp; Solana Mentor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">G</div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight text-white">GeckoCoach</h1>
+          <p class="text-xs text-slate-400">Plain-English CoinGecko &amp; Solana Learning Mentor</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="https://www.coingecko.com" target="_blank" rel="noopener" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20">Data by CoinGecko API</a>
+        <button id="connectWalletBtn" onclick="connectPhantom()" class="text-xs font-medium px-3.5 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition">Connect Phantom Wallet</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Pick a Solana Coin:</span>
+          <button onclick="loadToken('SOL')" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-emerald-600 transition" data-mint="SOL">SOL</button>
+          <button onclick="loadToken('JUP')" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition" data-mint="JUP">JUP</button>
+          <button onclick="loadToken('BONK')" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-emerald-600 transition" data-mint="BONK">BONK</button>
+          <button onclick="loadToken('USDC')" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-emerald-600 transition" data-mint="USDC">USDC</button>
+        </div>
+        <div class="flex items-center gap-2 flex-1 min-w-[260px] max-w-md">
+          <input id="mintInput" type="text" placeholder="Or paste any Solana token mint address..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500" />
+          <button onclick="loadCustomMint()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white whitespace-nowrap">Inspect</button>
+        </div>
+      </div>
+      <div id="walletBar" class="hidden pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-purple-300">Connected Wallet: <span id="walletAddressDisplay" class="font-mono font-semibold"></span></div>
+        <div id="walletTokensList" class="flex flex-wrap gap-2 text-xs"></div>
+      </div>
+    </section>
+
+    <section id="tokenBanner" class="bg-gradient-to-r from-slate-900 to-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <img id="tokenLogo" src="" alt="" class="w-10 h-10 rounded-full bg-slate-800 hidden" />
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="tokenTitle" class="text-xl font-bold text-white">Loading Jupiter (JUP)...</h2>
+            <span id="tokenSymbolBadge" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-emerald-400 font-mono">JUP</span>
+          </div>
+          <p id="tokenMintSubtitle" class="text-xs font-mono text-slate-400 break-all"></p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-4 text-right">
+        <div><div class="text-[11px] text-slate-400">Live Price</div><div id="bannerPrice" class="text-lg font-bold text-white">—</div></div>
+        <div><div class="text-[11px] text-slate-400">Market Cap</div><div id="bannerMcap" class="text-lg font-bold text-slate-200">—</div></div>
+        <div><div class="text-[11px] text-slate-400">Pool Liquidity</div><div id="bannerLiquidity" class="text-lg font-bold text-emerald-400">—</div></div>
+      </div>
+    </section>
+
+    <nav class="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <button onclick="switchPhase(1)" id="tab-1" class="phase-tab p-3 rounded-xl border border-emerald-500 bg-emerald-500/10 text-left transition">
+        <div class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">Phase 1 · Free</div>
+        <div class="text-sm font-semibold text-white">Jargon &amp; AI FAQs</div>
+      </button>
+      <button onclick="switchPhase(2)" id="tab-2" class="phase-tab p-3 rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Phase 2 · Free</div>
+        <div class="text-sm font-semibold text-white">How CoinGecko Data Works</div>
+      </button>
+      <button onclick="switchPhase(3)" id="tab-3" class="phase-tab p-3 rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition">
+        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Phase 3 · Free</div>
+        <div class="text-sm font-semibold text-white">8-Category Asset Tour</div>
+      </button>
+      <button onclick="switchPhase(4)" id="tab-4" class="phase-tab p-3 rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-left transition">
+        <div class="text-[11px] uppercase tracking-wider text-purple-400 font-bold">Phase 4 · Optional</div>
+        <div class="text-sm font-semibold text-white">Solana Receipt Practicum</div>
+      </button>
+    </nav>
+
+    <section id="phase-1" class="phase-panel grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <h3 class="text-base font-bold text-white">1. CoinGecko Jargon Decoder (Live Numbers)</h3>
+          <p class="text-xs text-slate-400">Every technical term translated into plain English and an everyday analogy for the coin you selected.</p>
+        </div>
+        <div id="jargonListContainer" class="space-y-3"></div>
+      </div>
+      <div class="lg:col-span-6 space-y-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">2. AI Beginner Support FAQs</h3>
+              <p class="text-xs text-slate-400">Clear explanations grounded in this coin's live CoinGecko data.</p>
+            </div>
+            <span id="coachSourceBadge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono">AI Support</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="customQuestionInput" type="text" placeholder="Ask a plain-English question about this coin's numbers..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500" />
+            <button onclick="askCustomQuestion()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Ask AI</button>
+          </div>
+          <div id="faqListContainer" class="space-y-3"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h4 class="text-sm font-bold text-white">3. Go Deeper: Official CoinGecko Docs, Community &amp; Support</h4>
+          <p class="text-xs text-slate-400">GeckoCoach is your first-mile support guide. For deeper study or extra doubts, use CoinGecko's verified channels:</p>
+          <div id="communityLinksContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="phase-2" class="phase-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div>
+          <h3 class="text-lg font-bold text-white">How CoinGecko Extracts &amp; Cleans Market Data</h3>
+          <p class="text-xs text-slate-400">Understanding where the numbers come from helps you spot reliable liquidity versus thin, unverified pools.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold text-emerald-400">Step 1 · Dual Collection</div>
+            <div class="text-sm font-semibold text-white">CEX Tickers + DEX Pools</div>
+            <p class="text-xs text-slate-400">CoinGecko collects prices from 1,500+ centralized exchanges alongside real-time on-chain swaps across Solana DEXs (Raydium, Orca, Meteora).</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold text-emerald-400">Step 2 · Outlier Filtering</div>
+            <div class="text-sm font-semibold text-white">Stripping Fake Spikes</div>
+            <p class="text-xs text-slate-400">Automated outlier detection removes stale pairs (inactive &gt;3 hours) and abnormal price glitches so one broken pool doesn't distort the global price.</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold text-emerald-400">Step 3 · Volume Weighting</div>
+            <div class="text-sm font-semibold text-white">VWAP Calculation</div>
+            <p class="text-xs text-slate-400">Pools and exchanges with deep liquidity and high real trading volume carry more weight than tiny pools with $200 in reserves.</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold text-emerald-400">Step 4 · Trust &amp; GT Scores</div>
+            <div class="text-sm font-semibold text-white">Verifying Supply &amp; Depth</div>
+            <p class="text-xs text-slate-400">Market Cap stays <code class="text-amber-300">null</code> until circulating supply is verified, while GT Score grades on-chain pool maturity and safety.</p>
+          </div>
+        </div>
+        <div class="pt-4 border-t border-slate-800 space-y-3">
+          <h4 class="text-sm font-bold text-white">Live Contributing Solana Pools for <span id="phase2TokenName" class="text-emerald-400">Active Token</span></h4>
+          <div id="phase2PoolsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="phase-3" class="phase-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-white">8-Category Solana Asset Walkthrough</h3>
+            <p class="text-xs text-slate-400">Step through 8 distinct asset categories one by one to see how CoinGecko's live JSON fields behave across different sectors.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="prevTourStep()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">← Previous</button>
+            <span id="tourStepIndicator" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-emerald-400">Asset 1 of 8</span>
+            <button onclick="nextTourStep()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Next Asset →</button>
+          </div>
+        </div>
+        <div id="tourPills" class="flex flex-wrap gap-2"></div>
+        <div id="tourCardContainer" class="bg-slate-950 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs text-slate-400">Loading 8-category live CoinGecko data...</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="phase-4" class="phase-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-semibold">Optional Hands-On Practicum</span>
+            <h3 class="text-lg font-bold text-white mt-2">Execute Your First Verifiable Solana Receipt</h3>
+            <p class="text-xs text-slate-400 max-w-2xl">
+              Phases 1–3 are free and complete on their own. If you want hands-on practice with Solana transactions, base fees, and block explorers, send a nominal micro-fee (<span class="text-white font-semibold">0.001 SOL</span>) and stamp a completion proof on-chain via the native Solana Memo Program.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 p-1.5 rounded-xl">
+            <button onclick="setSolanaCluster('devnet')" id="btn-devnet" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white">Devnet (Free Test SOL)</button>
+            <button onclick="setSolanaCluster('mainnet-beta')" id="btn-mainnet" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Mainnet</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs text-slate-400">Nominal Practicum Tuition</div>
+            <div class="text-lg font-bold text-white mt-1">0.001 SOL <span id="practicumUsdVal" class="text-xs font-normal text-emerald-400">(~$0.15 USD)</span></div>
+            <div class="text-[11px] text-slate-500 mt-1">Live USD rate from CoinGecko <code class="text-slate-400">/simple/price</code></div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs text-slate-400">Solana Network Base Fee</div>
+            <div class="text-lg font-bold text-white mt-1">0.000005 SOL</div>
+            <div class="text-[11px] text-slate-500 mt-1">5,000 lamports paid to Solana validators</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs text-slate-400">On-Chain Proof Program</div>
+            <div class="text-sm font-mono font-bold text-purple-300 mt-1">Solana Memo Program</div>
+            <div class="text-[11px] text-slate-500 mt-1">Writes your GeckoCoach completion stamp permanently</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <button onclick="runSolanaPracticum()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-sm font-semibold text-white transition">Sign &amp; Mint On-Chain Completion Receipt</button>
+          <a href="https://faucet.solana.com/" target="_blank" rel="noopener" class="text-xs text-purple-300 underline hover:text-purple-200">Need free Devnet SOL? Open Solana Faucet ↗</a>
+        </div>
+        <div id="practicumResultBox" class="hidden bg-slate-950 border border-emerald-500/40 rounded-xl p-4 text-xs space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-900 mt-12 py-6 text-center text-xs text-slate-500">
+    GeckoCoach · Built for Beginners · <a href="https://www.coingecko.com" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">Data by CoinGecko API</a>
+  </footer>
+
+  <script>
+    let currentMint = "JUP";
+    let currentOverview = null;
+    let tourData = [];
+    let tourIndex = 0;
+    let walletPubkey = null;
+    let solanaCluster = "devnet";
+    let cachedQuote = null;
+
+    function switchPhase(phaseNum) {
+      document.querySelectorAll(".phase-panel").forEach((el) => el.classList.add("hidden"));
+      document.getElementById(`phase-${phaseNum}`).classList.remove("hidden");
+      document.querySelectorAll(".phase-tab").forEach((btn, idx) => {
+        if (idx + 1 === phaseNum) {
+          btn.classList.remove("border-slate-800", "bg-slate-900");
+          btn.classList.add("border-emerald-500", "bg-emerald-500/10");
+        } else {
+          btn.classList.add("border-slate-800", "bg-slate-900");
+          btn.classList.remove("border-emerald-500", "bg-emerald-500/10");
+        }
+      });
+      if (phaseNum === 3 && tourData.length === 0) loadTour();
+      if (phaseNum === 4) loadPracticumQuote();
+    }
+
+    async function loadToken(mintOrSymbol, customQuestion = "") {
+      currentMint = mintOrSymbol;
+      document.querySelectorAll(".preset-btn").forEach((b) => {
+        if (b.dataset.mint === mintOrSymbol.toUpperCase()) {
+          b.classList.add("bg-emerald-600", "text-white");
+          b.classList.remove("bg-slate-800");
+        } else {
+          b.classList.remove("bg-emerald-600", "text-white");
+          b.classList.add("bg-slate-800");
+        }
+      });
+      document.getElementById("tokenTitle").textContent = `Loading ${mintOrSymbol}...`;
+      const querySuffix = customQuestion ? `?q=${encodeURIComponent(customQuestion)}` : "";
+      const res = await fetch(`/api/token/${encodeURIComponent(mintOrSymbol)}${querySuffix}`);
+      const json = await res.json();
+      if (!json.ok) {
+        document.getElementById("tokenTitle").textContent = "Token not found on Solana";
+        document.getElementById("tokenMintSubtitle").textContent = json.error || "Try SOL, JUP, BONK, or a valid SPL mint.";
+        return;
+      }
+      currentOverview = json.overview;
+      renderOverview(json.overview, json.coach);
+    }
+
+    function loadCustomMint() {
+      const val = document.getElementById("mintInput").value.trim();
+      if (val) loadToken(val);
+    }
+
+    function askCustomQuestion() {
+      const q = document.getElementById("customQuestionInput").value.trim();
+      if (q) loadToken(currentMint, q);
+    }
+
+    function fmtUsd(val) {
+      if (val === null || val === undefined) return "Not Verified";
+      if (val === 0) return "$0.00";
+      if (val < 0.0001) return `$${Number(val).toExponential(2)}`;
+      if (val < 1) return `$${Number(val).toFixed(4)}`;
+      if (val >= 1e9) return `$${(val / 1e9).toFixed(2)}B`;
+      if (val >= 1e6) return `$${(val / 1e6).toFixed(2)}M`;
+      if (val >= 1e3) return `$${(val / 1e3).toFixed(2)}K`;
+      return `$${Number(val).toFixed(2)}`;
+    }
+
+    function renderOverview(ov, coach) {
+      document.getElementById("tokenTitle").textContent = ov.name;
+      document.getElementById("tokenSymbolBadge").textContent = ov.symbol;
+      document.getElementById("tokenMintSubtitle").textContent = `Solana Mint: ${ov.mint}`;
+      document.getElementById("bannerPrice").textContent = fmtUsd(ov.priceUsd);
+      document.getElementById("bannerMcap").textContent = fmtUsd(ov.marketCapUsd);
+      document.getElementById("bannerLiquidity").textContent = fmtUsd(ov.totalReserveUsd);
+      document.getElementById("phase2TokenName").textContent = `${ov.name} (${ov.symbol})`;
+
+      const logo = document.getElementById("tokenLogo");
+      if (ov.imageUrl) { logo.src = ov.imageUrl; logo.classList.remove("hidden"); }
+      else { logo.classList.add("hidden"); }
+
+      document.getElementById("jargonListContainer").innerHTML = ov.jargonList.map((item) => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">${item.term}</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded ${item.status === "caution" ? "bg-amber-500/15 text-amber-300" : "bg-emerald-500/15 text-emerald-300"}">${item.liveValue}</span>
+          </div>
+          <p class="text-xs text-slate-300">${item.plainMeaning}</p>
+          <p class="text-[11px] text-slate-400 italic">Analogy: ${item.analogy}</p>
+        </div>`).join("");
+
+      document.getElementById("coachSourceBadge").textContent = coach.source === "gemini-live" ? "Gemini Live AI" : "Live Data Guide";
+      document.getElementById("faqListContainer").innerHTML = coach.faqs.map((f) => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-bold text-emerald-300">Q: ${f.question}</div>
+          <p class="text-xs text-slate-300 leading-relaxed">${f.answer}</p>
+          <a href="${f.docUrl}" target="_blank" rel="noopener" class="inline-block text-[11px] text-emerald-400 hover:underline">${f.docLabel} ↗</a>
+        </div>`).join("");
+
+      document.getElementById("communityLinksContainer").innerHTML = coach.communityChannels.map((c) => `
+        <a href="${c.url}" target="_blank" rel="noopener" class="bg-slate-950 border border-slate-800 hover:border-emerald-500/50 rounded-xl p-3 block transition">
+          <div class="text-xs font-semibold text-white">${c.label} ↗</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${c.description}</div>
+        </a>`).join("");
+
+      const poolsEl = document.getElementById("phase2PoolsContainer");
+      poolsEl.innerHTML = (!ov.topPools || ov.topPools.length === 0)
+        ? `<p class="text-xs text-slate-400">No active Solana DEX pools returned for this mint.</p>`
+        : ov.topPools.map((p) => `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-white">${p.name}</div>
+              <div class="text-[11px] text-slate-400">DEX: <span class="uppercase text-emerald-400">${p.dex}</span> · 24h Txns: ${p.buys24h}B / ${p.sells24h}S</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-mono text-white">Reserve: ${fmtUsd(p.reserveUsd)}</div>
+              <div class="text-[11px] text-slate-400">24h Vol: ${fmtUsd(p.volume24hUsd)}</div>
+            </div>
+          </div>`).join("");
+    }
+
+    async function loadTour() {
+      const res = await fetch("/api/tour");
+      const json = await res.json();
+      if (!json.ok) return;
+      tourData = json.tour;
+      tourIndex = 0;
+      renderTourStep();
+    }
+
+    function renderTourStep() {
+      if (!tourData.length) return;
+      const item = tourData[tourIndex];
+      document.getElementById("tourStepIndicator").textContent = `Asset ${item.step} of ${tourData.length}`;
+      document.getElementById("tourPills").innerHTML = tourData.map((t, i) => `
+        <button onclick="jumpTour(${i})" class="px-2.5 py-1 rounded-lg text-xs font-medium transition ${i === tourIndex ? "bg-emerald-600 text-white" : "bg-slate-950 border border-slate-800 text-slate-400 hover:text-white"}">
+          ${t.step}. ${t.symbol} (${t.category.split(" ")[0]})
+        </button>`).join("");
+
+      document.getElementById("tourCardContainer").innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-7 space-y-3">
+            <div class="inline-block text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">Category ${item.step}: ${item.category}</div>
+            <h4 class="text-xl font-bold text-white">${item.name} (${item.symbol})</h4>
+            <p class="text-xs font-mono text-slate-500 break-all">Mint: ${item.mint}</p>
+            <div class="grid grid-cols-3 gap-3 pt-1">
+              <div class="bg-slate-900 p-3 rounded-xl"><div class="text-[11px] text-slate-400">Live Price</div><div class="text-sm font-bold text-white">${fmtUsd(item.priceUsd)}</div></div>
+              <div class="bg-slate-900 p-3 rounded-xl"><div class="text-[11px] text-slate-400">Market Cap</div><div class="text-sm font-bold text-white">${fmtUsd(item.marketCapUsd)}</div></div>
+              <div class="bg-slate-900 p-3 rounded-xl"><div class="text-[11px] text-slate-400">FDV</div><div class="text-sm font-bold text-white">${fmtUsd(item.fdvUsd)}</div></div>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+              <div class="text-xs font-bold text-emerald-300">What to Look For on CoinGecko:</div>
+              <p class="text-xs text-slate-300">${item.whatToLookFor}</p>
+              <div class="text-xs font-bold text-amber-300 pt-1">How to Use This Practically:</div>
+              <p class="text-xs text-slate-300">${item.practicalUseTip}</p>
+            </div>
+          </div>
+          <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between"><span class="text-xs font-bold text-white">4-Line CoinGecko JSON Spotlight</span><span class="text-[10px] font-mono text-slate-400">Live API Shape</span></div>
+            <pre class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-emerald-300 overflow-x-auto">${JSON.stringify(item.jsonSpotlight, null, 2)}</pre>
+            <button onclick="loadToken('${item.mint}'); switchPhase(1);" class="w-full mt-2 py-2 rounded-lg bg-slate-800 hover:bg-emerald-600 text-xs font-semibold text-white transition">Open ${item.symbol} in Phase 1 AI Coach →</button>
+          </div>
+        </div>`;
+    }
+
+    function jumpTour(i) { tourIndex = i; renderTourStep(); }
+    function nextTourStep() { if (tourData.length) { tourIndex = (tourIndex + 1) % tourData.length; renderTourStep(); } }
+    function prevTourStep() { if (tourData.length) { tourIndex = (tourIndex - 1 + tourData.length) % tourData.length; renderTourStep(); } }
+
+    async function connectPhantom() {
+      const provider = window.solana;
+      if (!provider || !provider.isPhantom) {
+        alert("Phantom wallet not detected. You can continue using all 3 free learning phases in Guest Mode, or install Phantom to test wallet inspection and Phase 4.");
+        return;
+      }
+      try {
+        const resp = await provider.connect();
+        walletPubkey = resp.publicKey.toString();
+        document.getElementById("connectWalletBtn").textContent = `${walletPubkey.slice(0, 4)}...${walletPubkey.slice(-4)}`;
+        document.getElementById("walletBar").classList.remove("hidden");
+        document.getElementById("walletAddressDisplay").textContent = walletPubkey;
+        const balRes = await fetch(`/api/wallet/${walletPubkey}`);
+        const balJson = await balRes.json();
+        const listEl = document.getElementById("walletTokensList");
+        listEl.innerHTML = (balJson.ok && balJson.balances.length > 0)
+          ? balJson.balances.map((b) => `<button onclick="loadToken('${b.mint}')" class="px-2.5 py-1 rounded bg-purple-950 border border-purple-700/50 text-purple-200 hover:bg-purple-800">${b.symbol}: ${b.amount.toFixed(3)}</button>`).join("")
+          : `<span class="text-slate-400">No SPL token balances found on Mainnet for this wallet.</span>`;
+      } catch (err) { console.error(err); }
+    }
+
+    async function loadPracticumQuote() {
+      const res = await fetch("/api/practicum-quote");
+      const json = await res.json();
+      if (json.ok) {
+        cachedQuote = json;
+        document.getElementById("practicumUsdVal").textContent = `(~$${json.feeUsd} USD @ $${json.solUsd}/SOL)`;
+      }
+    }
+
+    function setSolanaCluster(cluster) {
+      solanaCluster = cluster;
+      document.getElementById("btn-devnet").className = cluster === "devnet" ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white" : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white";
+      document.getElementById("btn-mainnet").className = cluster === "mainnet-beta" ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white" : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white";
+    }
+
+    async function runSolanaPracticum() {
+      const provider = window.solana;
+      if (!provider || !provider.isPhantom) { alert("Please install and connect Phantom Wallet to run the optional Solana transaction practicum."); return; }
+      if (!walletPubkey) { await connectPhantom(); if (!walletPubkey) return; }
+      if (!cachedQuote) await loadPracticumQuote();
+
+      const resultBox = document.getElementById("practicumResultBox");
+      resultBox.classList.remove("hidden");
+      resultBox.innerHTML = `<div class="text-amber-300">Preparing Solana transaction (${solanaCluster})... Approve in Phantom when prompted.</div>`;
+
+      try {
+        const rpcUrl = solanaCluster === "devnet" ? "https://api.devnet.solana.com" : "https://api.mainnet-beta.solana.com";
+        const connection = new solanaWeb3.Connection(rpcUrl, "confirmed");
+        const fromPubkey = new solanaWeb3.PublicKey(walletPubkey);
+        const treasuryPubkey = new solanaWeb3.PublicKey(cachedQuote.treasuryAddress);
+        const memoProgramId = new solanaWeb3.PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+
+        const tx = new solanaWeb3.Transaction();
+        if (fromPubkey.toBase58() !== treasuryPubkey.toBase58()) {
+          tx.add(solanaWeb3.SystemProgram.transfer({ fromPubkey, toPubkey: treasuryPubkey, lamports: 1_000_000 }));
+        }
+        const memoPayload = `GeckoCoach Certificate | Learner: ${walletPubkey.slice(0, 8)} | Completed: ${new Date().toISOString().slice(0, 10)}`;
+        tx.add(new solanaWeb3.TransactionInstruction({
+          keys: [{ pubkey: fromPubkey, isSigner: true, isWritable: false }],
+          programId: memoProgramId,
+          data: new TextEncoder().encode(memoPayload),
+        }));
+
+        const { blockhash } = await connection.getLatestBlockhash("confirmed");
+        tx.recentBlockhash = blockhash;
+        tx.feePayer = fromPubkey;
+
+        const signed = await provider.signAndSendTransaction(tx);
+        const explorerClusterParam = solanaCluster === "devnet" ? "?cluster=devnet" : "";
+        const solscanUrl = `https://solscan.io/tx/${signed.signature}${explorerClusterParam}`;
+        resultBox.innerHTML = `
+          <div class="text-emerald-400 font-bold">On-Chain Completion Receipt Confirmed!</div>
+          <div class="text-slate-300">Memo Recorded: <code class="text-purple-300">${memoPayload}</code></div>
+          <div class="text-slate-300 break-all">Signature: <span class="font-mono">${signed.signature}</span></div>
+          <a href="${solscanUrl}" target="_blank" rel="noopener" class="inline-block mt-1 text-emerald-400 underline font-semibold">Verify Your Transaction on Solscan ↗</a>`;
+      } catch (err) {
+        resultBox.innerHTML = `<div class="text-rose-400">Transaction cancelled or failed: ${err.message || err}</div>`;
+      }
+    }
+
+    loadToken("JUP");
+  </script>
+</body>
+</html>
