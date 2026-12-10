@@ -1,4 +1,4 @@
-﻿[build]
+[build]
   command = "npm run build"
   publish = "public"
   functions = "netlify/functions"
@@ -8,5 +8,5 @@
 
 [[redirects]]
   from = "/api/*"
-  to = "/.netlify/functions/api/api/:splat"
+  to = "/.netlify/functions/api/:splat"
   status = 200
