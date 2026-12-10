@@ -4,6 +4,11 @@
 
 GeckoCoach is a beginner-first consumer web application built for the **Superteam Earn / CoinGecko Hackathon ("Long Tail: Consumer Apps with CoinGecko Data")**. It helps crypto newcomers understand live CoinGecko market and Solana DEX telemetry without financial jargon or intimidation.
 
+Demo Video: https://youtu.be/EtxvMo98FrA
+
+Live MVP: https://geckocoach.netlify.app/
+
+
 ## 4-Phase Guided Learning Experience
 
 1. **Phase 1 — Live Jargon Decoder & AI Support FAQs (Free):**
