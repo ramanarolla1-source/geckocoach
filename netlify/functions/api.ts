@@ -1,5 +1,5 @@
 import serverless from "serverless-http";
-import app from "../../src/server";
+import { app } from "../../src/server";
 
 const serverlessHandler = serverless(app);
 
