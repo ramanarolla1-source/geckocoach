@@ -1,4 +1,4 @@
-﻿export interface JargonItem {
+export interface JargonItem {
   id: string;
   term: string;
   liveValue: string;

@@ -1,4 +1,4 @@
-﻿# GeckoCoach — Plain-English CoinGecko & Solana Learning Mentor
+# GeckoCoach — Plain-English CoinGecko & Solana Learning Mentor
 
 **Data by CoinGecko API**
 
